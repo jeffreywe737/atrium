@@ -548,6 +548,8 @@ function Results({ items, view, origin, radius, pickMode, onPick, empty, loading
 }
 
 /* ---------- explore / home ---------- */
+const CATS = [['all', 'All homes', 'home'], ['Apartment', 'Apartments', 'building'], ['Villa', 'Villas', 'pool'], ['House', 'Houses', 'leaf'], ['Penthouse', 'Penthouses', 'layers'], ['tour', '3D tours', 'tour'], ['sea', 'Sea view', 'sea'], ['pool', 'Pools', 'pool'], ['mountain', 'Mountain', 'sun'], ['owner', 'Owner direct', 'userCheck'], ['new', 'Off-plan', 'box'], ['Land', 'Land', 'area'], ['Commercial', 'Commercial', 'store']];
+const CAT_PATCH = { Apartment: { types: ['Apartment'] }, Villa: { types: ['Villa'] }, House: { types: ['House'] }, Penthouse: { types: ['Penthouse'] }, Land: { types: ['Land'] }, Commercial: { types: ['Commercial'] }, tour: { tourOnly: true }, sea: { seaView: true }, pool: { pool: true }, mountain: { district: 'Metn', region: 'Mount Lebanon' }, owner: { advertiser: 'owner' }, new: { completion: 'under-construction' } };
 const POPULAR = [
   ['Achrafieh', { hood: 'Achrafieh', city: 'Beirut', district: 'Beirut', region: 'Beirut' }, 'Beirut'], ['Gemmayzeh', { hood: 'Gemmayzeh', city: 'Beirut', district: 'Beirut', region: 'Beirut' }, 'Beirut'],
   ['Hamra', { hood: 'Hamra', city: 'Beirut', district: 'Beirut', region: 'Beirut' }, 'Beirut'], ['Ras Beirut', { hood: 'Ras Beirut', city: 'Beirut', district: 'Beirut', region: 'Beirut' }, 'Beirut'],
@@ -557,6 +559,7 @@ const POPULAR = [
 function Explore() {
   const { filters, setFilters, go, favs, recent, savedSearches, runSavedSearch } = useApp();
   const [q, setQ] = useState(''); const [view, setView] = useState('list');
+  const [cat, setCat] = useState('all');
   const deal = filters.deal;
   const setDeal = d => setFilters({ ...defaultFilters(d), origin: filters.origin });
   const base = { ...defaultFilters(deal), origin: filters.origin };
@@ -575,6 +578,7 @@ function Explore() {
   const submit = (text, patch) => { setFilters({ ...base, ...(patch || {}), q: patch ? '' : text }); go('search'); };
   const pillars = [['search', 'Explore', 'Search by region, district, city or neighbourhood — on a list or a map.', () => go('search')], ['shieldCheck', 'Verify', 'Four distinct checks, each explained. See when a listing was last confirmed.', () => go('trust')], ['compare', 'Compare', 'Put up to four homes side by side and share the shortlist with family.', () => go('compare')], ['tour', 'Walk through', 'Move room to room in a 3D walkthrough before you book a visit.', () => searchFor({ tourOnly: true })]];
   const popCount = patch => applyFilters({ ...base, ...patch }).length;
+  const catList = useMemo(() => applyFilters({ ...base, ...(CAT_PATCH[cat] || {}) }), [cat, deal, PROPS.length]);
   useEffect(() => { // gentle reveal of sections as they scroll into view
     if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const els = [...document.querySelectorAll('.explore > section.band')]; els.forEach(e => e.classList.add('rv'));
@@ -582,24 +586,21 @@ function Explore() {
     els.forEach(e => io.observe(e)); return () => io.disconnect();
   }, [deal]);
   return html`<main class="page explore">
-    <section class="hero">
-      <div class="hero-img hero-slides" aria-hidden="true">${HERO_PHOTOS.map((u, k) => html`<div class="hs" key=${u} style=${{ '--k': k }}><img src=${(FALLBACK.set(unsplash(u, 2000), ART.photo(PROPS[[0, 6, 12, 1][k]], 1)), unsplash(u, 2000))} alt="" loading=${k ? 'lazy' : 'eager'} /></div>`)}<div class="hero-shade"></div></div>
-      <div class="hero-in">
-        <p class="hero-tag"><span></span>Explore · Verify · Compare · Walk through</p>
-        <h1>Find a home in Lebanon you can trust — then walk through it.</h1>
-        <p>Homes for sale and rent from Batroun to Saida, with every listing’s checks shown openly, side-by-side comparison, and 360° tours before you visit.</p>
-        <div class="hero-search"><${Seg} label="Buy or rent" value=${deal} onChange=${setDeal} options=${[['buy', 'Buy'], ['rent', 'Rent']]} /><${SearchBox} big value=${q} onChange=${setQ} onSubmit=${submit} /></div>
-        <div class="chips">${TYPES.map(t => html`<button type="button" key=${t} class="chip" onClick=${() => searchFor({ types: [t] })}><${Icon} n=${TYPE_ICON[t]} s=${15} />${t === 'Land' || t === 'Commercial' ? t : t + 's'}</button>`)}<button type="button" class="chip accent" onClick=${() => searchFor({ tourOnly: true })}><${Icon} n="tour" s=${15} />With 3D tour</button></div>
-      </div>
+    <section class="home-top">
+      <h1>Find your place in Lebanon</h1>
+      <p class="muted">Real photos, verified listings and 360° walkthroughs — from Batroun to Saida.</p>
+      <div class="pill-search"><${Seg} label="Buy or rent" value=${deal} onChange=${setDeal} options=${[['buy', 'Buy'], ['rent', 'Rent']]} /><${SearchBox} big value=${q} onChange=${setQ} onSubmit=${submit} /></div>
     </section>
-    <section class="stats-ribbon"><div>${[[PROPS.filter(p => p.status !== 'draft').length, 'homes on Atrium'], [PROPS.filter(p => p.tour).length, 'with 360° tours'], [PROPS.filter(isVerified).length, 'verified listings'], [new Set(PROPS.map(p => p.hood)).size, 'neighbourhoods']].map(([n, l]) => html`<span key=${l}><b>${n}</b>${l}</span>`)}</div><small>Sample data for this prototype</small></section>
-    <section class="band pillars-band"><div class="pillars">${pillars.map(([ic, t, d, fn], k) => html`<button type="button" class="pillar" key=${t} onClick=${fn}><span class="pl-n">0${k + 1}</span><b>${t}<${Icon} n="arrowR" s=${16} /></b><span>${d}</span></button>`)}</div></section>
+    <nav class="cats" aria-label="Browse by category">${CATS.map(([k, l, ic]) => html`<button type="button" key=${k} class=${cx('cat', cat === k && 'on')} aria-pressed=${cat === k} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${24} w=${1.5} /><span>${l}</span></button>`)}</nav>
+    <section class="band cat-band"><div class="sec-h"><div><h2>${(CATS.find(c => c[0] === cat) || CATS[0])[1] === 'All homes' ? (deal === 'rent' ? 'Homes for rent' : 'Homes for sale') : (CATS.find(c => c[0] === cat) || CATS[0])[1]}</h2><p class="muted">${plural(catList.length, 'listing')} in Lebanon</p></div><button type="button" class="link" onClick=${() => searchFor(CAT_PATCH[cat] || {})}>Show all<${Icon} n="chevR" s=${16} /></button></div>
+      ${catList.length ? html`<div class="grid">${catList.slice(0, 8).map(p => html`<${PropertyCard} key=${p.id} p=${p} dist=${p.dist} />`)}</div>` : html`<p class="muted">No listings in this category for ${deal === 'rent' ? 'rent' : 'sale'} yet.</p>`}</section>
     ${savedSearches.length > 0 && html`<section class="band tight"><div class="sec-h"><div><h2>Your saved searches</h2></div><button type="button" class="link" onClick=${() => go('profile-searches')}>Manage<${Icon} n="chevR" s=${16} /></button></div>
       <div class="ss-row">${savedSearches.slice(0, 4).map(s => { const n = applyFilters(s.filters).length, fresh = applyFilters(s.filters).filter(p => p.added < daysSince(s.created) || p.mine && p.createdAt > s.created).length; return html`<button type="button" key=${s.id} class="ss-card" onClick=${() => runSavedSearch(s.id)}><b>${s.name}</b><small>${describeFilters(s.filters)}</small><span>${plural(n, 'home')}${fresh > 0 ? html` · <em>${fresh} new</em>` : ''}</span></button>`; })}</div></section>`}
     <section class="band">
       <div class="sec-h"><div><h2>Featured ${deal === 'rent' ? 'rentals' : 'homes'}</h2><p class="muted">Chosen for photo quality, completeness and verification</p></div><button type="button" class="link" onClick=${() => searchFor({})}>See all ${pool.length}<${Icon} n="chevR" s=${16} /></button></div>
       <${Carousel} label="Featured" items=${featured} render=${p => html`<${PropertyCard} p=${p} dist=${p.dist} />`} />
     </section>
+    <section class="band pillars-band"><div class="sec-h"><div><h2>Why Atrium</h2></div></div><div class="pillars">${pillars.map(([ic, t, d, fn], k) => html`<button type="button" class="pillar" key=${t} onClick=${fn}><span class="pl-ic"><${Icon} n=${ic} s=${22} /></span><b>${t}</b><span>${d}</span></button>`)}</div></section>
     <section class="band">
       <div class="sec-h"><div><h2>Walk through before you visit</h2><p class="muted">Homes with a 3D walkthrough</p></div><button type="button" class="link" onClick=${() => searchFor({ tourOnly: true })}>All with tours<${Icon} n="chevR" s=${16} /></button></div>
       <${Carousel} label="Homes with tours" items=${tours} render=${p => html`<${PropertyCard} p=${p} dist=${p.dist} />`} />
