@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests (web)
+        run: npm run test -w @atrium/web
+      - name: Database tests (PostgreSQL via PGlite)
+        run: npm run test -w @atrium/db
+      - name: Build (Vercel mode)
+        run: npm run build -w @atrium/web
+      - name: Build static prototype
+        run: npm run build:static -w @atrium/web
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: End-to-end journeys
+        run: npx playwright test
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: apps/web/playwright-report }

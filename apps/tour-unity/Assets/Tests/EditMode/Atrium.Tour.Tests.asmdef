@@ -1,0 +1,8 @@
+{
+  "name": "Atrium.Tour.Tests",
+  "references": ["Atrium.Tour", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"],
+  "overrideReferences": true,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

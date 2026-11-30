@@ -1,0 +1,13 @@
+{
+  "name": "atrium",
+  "private": true,
+  "workspaces": ["apps/web", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @atrium/web",
+    "build": "npm run build -w @atrium/web",
+    "build:static": "npm run build:static -w @atrium/web",
+    "typecheck": "npm run typecheck -w @atrium/web",
+    "test": "npm run test -w @atrium/web && npm run test -w @atrium/db",
+    "e2e": "npm run e2e -w @atrium/web"
+  }
+}

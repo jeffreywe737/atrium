@@ -1,0 +1,10 @@
+{
+  "name": "@atrium/tour-protocol",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Messages between the Atrium app and a 3D tour engine (web or Unity).",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" }
+}

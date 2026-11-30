@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "layout": "apartment",
+  "ceilingHeight": 2.85,
+  "rooms": [
+    {
+      "id": "entry",
+      "name": "Entrance hall",
+      "kind": "entry",
+      "outdoor": false,
+      "x0": 0,
+      "x1": 2.6,
+      "z0": -3.6,
+      "z1": 0,
+      "standX": 1.4,
+      "standZ": -1.5,
+      "look": 3.141592653589793
+    },
+    {
+      "id": "living",
+      "name": "Living room",
+      "kind": "living",
+      "outdoor": false,
+      "x0": 0,
+      "x1": 7.4,
+      "z0": 0,
+      "z1": 5.6,
+      "standX": 5.9,
+      "standZ": 1.3,
+      "look": 2.3
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "outdoor": false,
+      "x0": 2.6,
+      "x1": 7.4,
+      "z0": -3.6,
+      "z1": 0,
+      "standX": 6.6,
+      "standZ": -0.5,
+      "look": 0.62
+    },
+    {
+      "id": "balcony",
+      "name": "Balcony",
+      "kind": "balcony",
+      "outdoor": true,
+      "x0": 0,
+      "x1": 7.4,
+      "z0": 5.6,
+      "z1": 7.6,
+      "standX": 4.6,
+      "standZ": 6.4,
+      "look": 2.2
+    },
+    {
+      "id": "bedroom",
+      "name": "Main bedroom",
+      "kind": "bedroom",
+      "outdoor": false,
+      "x0": 7.4,
+      "x1": 11.8,
+      "z0": 0,
+      "z1": 5.6,
+      "standX": 8.3,
+      "standZ": 1.1,
+      "look": -2.3
+    },
+    {
+      "id": "bath",
+      "name": "Bathroom",
+      "kind": "bath",
+      "outdoor": false,
+      "x0": 7.4,
+      "x1": 11.8,
+      "z0": -3.6,
+      "z1": 0,
+      "standX": 8.5,
+      "standZ": -0.7,
+      "look": -0.75
+    }
+  ],
+  "doors": [
+    {
+      "a": "entry",
+      "b": "living",
+      "axis": "z",
+      "c": 0,
+      "from": 0.6,
+      "to": 1.8,
+      "height": 2.25,
+      "open": false,
+      "sliding": false
+    },
+    {
+      "a": "entry",
+      "b": "kitchen",
+      "axis": "x",
+      "c": 2.6,
+      "from": -2.6,
+      "to": -1.4,
+      "height": 2.25,
+      "open": false,
+      "sliding": false
+    },
+    {
+      "a": "kitchen",
+      "b": "living",
+      "axis": "z",
+      "c": 0,
+      "from": 3.2,
+      "to": 7,
+      "height": 2.55,
+      "open": true,
+      "sliding": false
+    },
+    {
+      "a": "living",
+      "b": "balcony",
+      "axis": "z",
+      "c": 5.6,
+      "from": 0.5,
+      "to": 6.9,
+      "height": 2.5,
+      "open": false,
+      "sliding": true
+    },
+    {
+      "a": "living",
+      "b": "bedroom",
+      "axis": "x",
+      "c": 7.4,
+      "from": 0.8,
+      "to": 1.8,
+      "height": 2.25,
+      "open": false,
+      "sliding": false
+    },
+    {
+      "a": "bedroom",
+      "b": "bath",
+      "axis": "z",
+      "c": 0,
+      "from": 8,
+      "to": 9,
+      "height": 2.25,
+      "open": false,
+      "sliding": false
+    }
+  ]
+}

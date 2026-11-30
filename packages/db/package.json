@@ -1,0 +1,9 @@
+{
+  "name": "@atrium/db",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Atrium PostgreSQL schema (Supabase) with migration and rule tests on PGlite.",
+  "scripts": { "test": "vitest run" },
+  "devDependencies": { "@electric-sql/pglite": "0.6.1", "vitest": "5.1.2" }
+}

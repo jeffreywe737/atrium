@@ -1,40 +1,53 @@
-# Atrium — Homes & 3D Walkthroughs (frontend prototype v2)
+# Atrium — Homes & 3D walkthroughs in Lebanon
 
-Property discovery for Lebanon: **Explore. Verify. Compare. Walk through.**
-All listings, advertisers, metrics, verifications and tours are simulated sample data.
+Walk through a home in 3D, meet the agent inside it, and see every fact before you visit.
 
-## v3 (current)
-- Warm Mediterranean redesign, real Unsplash photos (81 verified), Google & Apple sign-in buttons (backend TODO marked in `js/app-core.js`).
-- Tours: 360° Photos (CC0 Poly Haven panoramas) · 3D Walk (improved lighting) · Dollhouse. See `UNITY_PLAN.md`.
-- Put it online: drag this folder onto https://app.netlify.com/drop, or run `npx vercel` inside it (uses `vercel.json`).
+- **Web app:** Next.js + TypeScript (`apps/web`)
+- **3D engine:** web engine today, Unity 6 (C#) build next, both behind one protocol (`packages/tour-protocol`, `apps/tour-unity`)
+- **Database:** PostgreSQL on Supabase, schema and tests in `packages/db`
+- **Architecture and decisions:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 
-## Run
-Open `index.html` through any static server (for example `python3 -m http.server`) and visit `http://localhost:8000`.
-An internet connection is needed for React, htm, Three.js and the Geist font, which load from CDNs. There's no backend and no API keys.
+> Prototype: listings, people and prices are sample data; accounts and activity are stored in the browser.
+> Listing photos are illustrative (Unsplash), 360° rooms are free sample panoramas (Poly Haven, CC0).
 
-Create an account on the sign-in screen. Accounts and all activity are stored in this browser's localStorage.
+## Run it
 
-## Files
-| File | Contents |
-|---|---|
-| `index.html` | Styles (design tokens, light/dark) and script order |
-| `js/data.js` | 30 sample listings, region → district → city → neighbourhood, agents, owners, verification & history |
-| `js/art.js` | Procedural exterior imagery (now including commercial buildings) |
-| `js/tour3d.js` | Original Three.js interior builder and walk engine (preserved), plus loading/ready, adaptive quality, room hot-keys and reset view |
-| `js/app-core.js` | Listing intelligence (freshness, verification, quality score, duplicates, price context), filters, shared components, auth, nav, home, search, map |
-| `js/app-views.js` | Details & transparency, contact / WhatsApp sim / visits / report / share, 3D tour UI, messages, trust page |
-| `js/app-features.js` | Saved, collections & collaboration, compare, notifications, visits, profile, listing wizard, my listings |
-| `js/app-main.js` | App root: per-account state, simulated replies/collaboration/notifications, routing, boot |
+```bash
+npm install
+npm run dev                 # http://localhost:3000 (real URLs, like Vercel)
+npm run build:static        # self-contained prototype in apps/web/out (hash URLs)
+```
 
-## What's new in v2
-- Real-feeling auth: sign up, sign in, remember me, show password, strength meter, forgot → reset password. Demo login, guest mode and printed credentials removed. Passwords are hashed before storage, but this is still a simulation.
-- Transparency: status (available / under offer / rented / sold), four explained verification checks, freshness and expiry, owner vs agent, history timeline, quality score, duplicate detection, report listing, price per m² vs area.
-- Search: 25+ working filters, 7 sort orders, map with clustering and a results strip, saved searches with alerts.
-- Compare up to 4 homes with best-value highlighting and a differences-only view.
-- Collections with members, votes, comments, statuses and share/invite (simulated).
-- Visits: request → confirm (simulated) → history, cancel, reschedule, .ics calendar download.
-- Notifications, profile photo, language, privacy and notification settings.
-- Seven-step listing wizard with validation, photo upload, live quality score, preview, draft; plus listing management (status, confirm availability, renew, edit, delete).
-- Tour: loading and fallback states, help panel, room progress, room measurements, floor-plan rooms you've seen, keys 1–9, F for full screen, lighter rendering on phones.
+## Test it
 
-See `AUDIT.md` for the audit and design decisions.
+```bash
+npm run typecheck                       # TypeScript
+npm run test -w @atrium/web             # unit tests: filters, scheduling, protocol, routes, guided visit
+npm run test -w @atrium/db              # database: migrations, no double-booking, row-level security
+npm run build:static && cd apps/web && npx playwright test   # end-to-end journeys (desktop + phone)
+```
+
+CI (`.github/workflows/ci.yml`) runs all of these on every push.
+
+## Repository
+
+```
+apps/web/                 Next.js app
+  src/app/                routes (/, /listing/[id], /tour/[id], …) with listing metadata for search and sharing
+  src/app-shell/          workspace state, router (real URLs on Vercel, hash URLs in the static prototype)
+  src/features/           listings, search, tour, meetings, messages, saved, compare, sell, account, agents
+  src/domain/             types and rules: filters, scheduling, formatting, listing intelligence
+  src/data/               repositories (local now, Supabase next) and sample data
+  src/engine/             tour engines: web (three.js) and Unity loader; live-visit presence
+  e2e/                    Playwright journeys
+  test/                   Vitest unit tests
+packages/tour-protocol/   app ↔ engine messages (TypeScript) + house descriptions
+packages/db/              SQL migrations for Supabase + tests on PGlite
+apps/tour-unity/          Unity 6 project (C#): bridge, player, house builder, presence, tests
+docs/                     architecture
+```
+
+## Deploy
+
+Vercel project `atrium-lebanon`, root directory `apps/web`. Every push to `main` deploys.
+Set `NEXT_PUBLIC_UNITY_BUILD_URL` to switch the tour to the Unity build.
