@@ -126,14 +126,19 @@ function quality(p) {
 }
 
 /* ---------- filters ---------- */
-const BOUNDS = { buy: { min: 0, max: 4000000, step: 10000 }, rent: { min: 0, max: 10000, step: 100 } };
+const BOUNDS = { buy: { min: 0, max: 4000000, step: 10000 }, rent: { min: 0, max: 10000, step: 100 }, any: { min: 0, max: 4000000, step: 10000 } };
+/* Purpose is a filter (like OLX): all listings, for sale, or for rent. */
+const DEALS = [['any', 'All listings'], ['buy', 'For sale'], ['rent', 'For rent']];
+const dealWord = (d, kind) => ({ any: { title: 'Homes for sale & rent', short: 'homes', in: 'for sale or rent' }, buy: { title: 'Homes for sale', short: 'homes for sale', in: 'for sale' }, rent: { title: 'Homes for rent', short: 'rentals', in: 'for rent' } }[d] || {})[kind];
+const switchDeal = (f, d) => ({ ...f, deal: d, priceMin: BOUNDS[d].min, priceMax: BOUNDS[d].max });
+function DealSelect({ value, onChange, cls, id }) { return html`<label class=${'deal-sel ' + (cls || '')}><span class="sr">Purpose</span><select id=${id} value=${value} onChange=${e => onChange(e.target.value)}>${DEALS.map(([v, l]) => html`<option key=${v} value=${v}>${l}</option>`)}</select></label>`; }
 const defaultFilters = deal => ({ deal, q: '', priceMin: BOUNDS[deal].min, priceMax: BOUNDS[deal].max, region: '', district: '', city: '', hood: '', origin: 'downtown', custom: null, maxDist: 0, types: [], beds: 0, baths: 0, minSize: 0, maxSize: 0, furnished: '', parking: false, balcony: false, garden: false, pool: false, seaView: false, generator: false, tourOnly: false, verifiedOnly: false, advertiser: '', availability: 'active', fresh: false, completion: '', installments: false, negotiable: false, sort: 'recent' });
-const withDefaults = f => ({ ...defaultFilters((f && f.deal) || 'buy'), ...(f || {}) });
+const withDefaults = f => ({ ...defaultFilters((f && BOUNDS[f.deal] && f.deal) || 'any'), ...(f || {}) });
 function originOf(f) { return f.origin === 'custom' && f.custom ? f.custom : ORIGINS.find(o => o.id === f.origin) || ORIGINS[0]; }
 const FEATURE_FILTERS = [['parking', 'Parking', 'car'], ['balcony', 'Balcony', 'sun'], ['garden', 'Garden', 'leaf'], ['pool', 'Pool', 'pool'], ['seaView', 'Sea view', 'sea'], ['generator', '24/7 generator', 'bolt']];
 function matches(p, f, o, q) {
   const kind = (personOf(p) || {}).kind;
-  return p.deal === f.deal && p.status !== 'draft' && usd(p) >= f.priceMin && (f.priceMax >= BOUNDS[f.deal].max || usd(p) <= f.priceMax) &&
+  return (f.deal === 'any' || p.deal === f.deal) && p.status !== 'draft' && usd(p) >= f.priceMin && (f.priceMax >= BOUNDS[f.deal].max || usd(p) <= f.priceMax) &&
     (!f.region || p.region === f.region) && (!f.district || p.district === f.district) && (!f.city || p.city === f.city) && (!f.hood || p.hood === f.hood) &&
     (!f.maxDist || p.dist <= f.maxDist) && (!f.types.length || f.types.includes(p.type)) &&
     (!f.beds || p.beds >= f.beds) && (!f.baths || p.baths >= f.baths) && (!f.minSize || p.size >= f.minSize) && (!f.maxSize || p.size <= f.maxSize) &&
@@ -153,6 +158,7 @@ function applyFilters(f) {
 /* Human-readable chips for every active filter: [label, patch that clears it]. */
 function filterChips(f) {
   f = withDefaults(f); const b = BOUNDS[f.deal], chips = [];
+  if (f.deal !== 'any') chips.push([f.deal === 'rent' ? 'For rent' : 'For sale', { deal: 'any', priceMin: BOUNDS.any.min, priceMax: BOUNDS.any.max }]);
   if (f.q) chips.push(['“' + f.q + '”', { q: '' }]);
   if (f.priceMin > b.min || f.priceMax < b.max) chips.push([`${fmtShort(f.priceMin)} – ${f.priceMax >= b.max ? 'any' : fmtShort(f.priceMax)}`, { priceMin: b.min, priceMax: b.max }]);
   if (f.hood || f.city || f.district || f.region) chips.push([[f.hood, f.city !== f.hood && f.city, !f.city && f.district, !f.city && !f.district && f.region].filter(Boolean).join(', '), { region: '', district: '', city: '', hood: '' }]);
@@ -170,7 +176,7 @@ function filterChips(f) {
   return chips;
 }
 const activeCount = f => filterChips({ ...withDefaults(f), q: '' }).length;
-const describeFilters = f => { f = withDefaults(f); const c = filterChips(f).map(x => x[0]); return (f.deal === 'rent' ? 'Rent' : 'Buy') + (c.length ? ' · ' + c.slice(0, 4).join(' · ') + (c.length > 4 ? ` +${c.length - 4}` : '') : ' · all of Lebanon'); };
+const describeFilters = f => { f = withDefaults(f); const c = filterChips(f).map(x => x[0]); return (c.length ? ' · ' + (f.deal === 'any' ? 'All listings · ' : '') + c.slice(0, 4).join(' · ') + (c.length > 4 ? ` +${c.length - 4}` : '') : 'All listings · all of Lebanon'); };
 
 /* ---------- app context ---------- */
 const Ctx = createContext(null);
@@ -271,7 +277,7 @@ function PropertyCard({ p, dist, compact }) {
       ${!compact && html`<${CompareToggle} id=${p.id} />`}
     </div>
     <div class="card-body">
-      <div class="card-eyebrow">${p.type} · ${p.hood}, ${p.city}${dist != null ? ' · ' + fmtKm(dist) : ''}</div>
+      <div class="card-eyebrow"><span class=${'deal-tag ' + p.deal}>${p.deal === 'rent' ? 'For rent' : 'For sale'}</span>${p.type} · ${p.hood}, ${p.city}${dist != null ? ' · ' + fmtKm(dist) : ''}</div>
       <h3>${p.title}</h3>
       <div class="price">${priceLabel(p)}</div>
       <${Specs} p=${p} />
@@ -561,7 +567,7 @@ function Explore() {
   const [q, setQ] = useState(''); const [view, setView] = useState('list');
   const [cat, setCat] = useState('all');
   const deal = filters.deal;
-  const setDeal = d => setFilters({ ...defaultFilters(d), origin: filters.origin });
+  const setDeal = d => setFilters(switchDeal({ ...defaultFilters(d), origin: filters.origin }, d));
   const base = { ...defaultFilters(deal), origin: filters.origin };
   const pool = applyFilters(base);
   const origin = originOf(filters);
@@ -589,11 +595,11 @@ function Explore() {
     <section class="home-top">
       <h1>Find your place in Lebanon</h1>
       <p class="muted">Real photos, verified listings and 360° walkthroughs — from Batroun to Saida.</p>
-      <div class="pill-search"><${Seg} label="Buy or rent" value=${deal} onChange=${setDeal} options=${[['buy', 'Buy'], ['rent', 'Rent']]} /><${SearchBox} big value=${q} onChange=${setQ} onSubmit=${submit} /></div>
+      <div class="pill-search"><${DealSelect} id="home-deal" value=${deal} onChange=${setDeal} /><${SearchBox} big value=${q} onChange=${setQ} onSubmit=${submit} /></div>
     </section>
     <nav class="cats" aria-label="Browse by category">${CATS.map(([k, l, ic]) => html`<button type="button" key=${k} class=${cx('cat', cat === k && 'on')} aria-pressed=${cat === k} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${24} w=${1.5} /><span>${l}</span></button>`)}</nav>
-    <section class="band cat-band"><div class="sec-h"><div><h2>${(CATS.find(c => c[0] === cat) || CATS[0])[1] === 'All homes' ? (deal === 'rent' ? 'Homes for rent' : 'Homes for sale') : (CATS.find(c => c[0] === cat) || CATS[0])[1]}</h2><p class="muted">${plural(catList.length, 'listing')} in Lebanon</p></div><button type="button" class="link" onClick=${() => searchFor(CAT_PATCH[cat] || {})}>Show all<${Icon} n="chevR" s=${16} /></button></div>
-      ${catList.length ? html`<div class="grid">${catList.slice(0, 8).map(p => html`<${PropertyCard} key=${p.id} p=${p} dist=${p.dist} />`)}</div>` : html`<p class="muted">No listings in this category for ${deal === 'rent' ? 'rent' : 'sale'} yet.</p>`}</section>
+    <section class="band cat-band"><div class="sec-h"><div><h2>${(CATS.find(c => c[0] === cat) || CATS[0])[1] === 'All homes' ? dealWord(deal, 'title') : (CATS.find(c => c[0] === cat) || CATS[0])[1]}</h2><p class="muted">${plural(catList.length, 'listing')} in Lebanon</p></div><button type="button" class="link" onClick=${() => searchFor(CAT_PATCH[cat] || {})}>Show all<${Icon} n="chevR" s=${16} /></button></div>
+      ${catList.length ? html`<div class="grid">${catList.slice(0, 8).map(p => html`<${PropertyCard} key=${p.id} p=${p} dist=${p.dist} />`)}</div>` : html`<p class="muted">No listings in this category ${dealWord(deal, 'in')} yet.</p>`}</section>
     ${savedSearches.length > 0 && html`<section class="band tight"><div class="sec-h"><div><h2>Your saved searches</h2></div><button type="button" class="link" onClick=${() => go('profile-searches')}>Manage<${Icon} n="chevR" s=${16} /></button></div>
       <div class="ss-row">${savedSearches.slice(0, 4).map(s => { const n = applyFilters(s.filters).length, fresh = applyFilters(s.filters).filter(p => p.added < daysSince(s.created) || p.mine && p.createdAt > s.created).length; return html`<button type="button" key=${s.id} class="ss-card" onClick=${() => runSavedSearch(s.id)}><b>${s.name}</b><small>${describeFilters(s.filters)}</small><span>${plural(n, 'home')}${fresh > 0 ? html` · <em>${fresh} new</em>` : ''}</span></button>`; })}</div></section>`}
     <section class="band">
@@ -606,7 +612,7 @@ function Explore() {
       <${Carousel} label="Homes with tours" items=${tours} render=${p => html`<${PropertyCard} p=${p} dist=${p.dist} />`} />
     </section>
     <section class="band">
-      <div class="sec-h"><div><h2>Popular locations</h2><p class="muted">${deal === 'rent' ? 'Rentals' : 'Homes for sale'} by area</p></div></div>
+      <div class="sec-h"><div><h2>Popular locations</h2><p class="muted">${dealWord(deal, 'title')} by area</p></div></div>
       <div class="places">${POPULAR.map(([n, patch, sub]) => { const ex = PROPS.find(p => (patch.hood ? p.hood === patch.hood : patch.city ? p.city === patch.city : p.district === patch.district)); const c = popCount(patch); return html`<button type="button" key=${n} class="place" onClick=${() => searchFor(patch)} disabled=${!c}><img src=${ex ? photoOf(ex, 0, 700) : ''} alt="" loading="lazy" /><span><b>${n}</b><small>${sub} · ${plural(c, 'listing')}</small></span></button>`; })}</div>
     </section>
     <section class="band">
@@ -624,7 +630,7 @@ function Explore() {
     ${recent.length > 0 && html`<section class="band"><div class="sec-h"><div><h2>Recently viewed</h2></div></div><${Carousel} label="Recently viewed" items=${recent.map(byId).filter(Boolean)} render=${p => html`<${PropertyCard} p=${p} />`} /></section>`}
     <section class="band"><div class="sell-cta"><div><h2>Selling or renting out a property?</h2><p class="muted">Create a complete, transparent listing in a few steps. A live quality score tells you what buyers will be missing.</p></div><button type="button" class="btn primary" onClick=${() => go('sell')}><${Icon} n="plus" s=${18} />List a property</button></div></section>
     <section class="band">
-      <div class="sec-h"><div><h2>All ${deal === 'rent' ? 'rentals' : 'homes for sale'}</h2><p class="muted">${plural(pool.length, 'listing')} · distances from ${origin.label}</p></div><${Seg} small label="View" value=${view} onChange=${setView} options=${[['list', html`<${Icon} n="list" s=${16} /> List`], ['map', html`<${Icon} n="map" s=${16} /> Map`]]} /></div>
+      <div class="sec-h"><div><h2>All ${dealWord(deal, 'short')}</h2><p class="muted">${plural(pool.length, 'listing')} · distances from ${origin.label}</p></div><${Seg} small label="View" value=${view} onChange=${setView} options=${[['list', html`<${Icon} n="list" s=${16} /> List`], ['map', html`<${Icon} n="map" s=${16} /> Map`]]} /></div>
       <${Results} items=${pool} view=${view} origin=${origin} />
     </section>
     <${Footer} />
@@ -633,6 +639,10 @@ function Explore() {
 
 /* ---------- dual-handle price slider ---------- */
 function PriceRange({ f, set }) {
+  if (f.deal === 'any') return html`<div class="pr-any"><p class="muted sm">Sale prices and monthly rents use different ranges — choose one to set a price.</p><div class="chip-row">${[['buy', 'For sale'], ['rent', 'For rent']].map(([v, l]) => html`<button type="button" key=${v} class="chip" onClick=${() => set({ deal: v, priceMin: BOUNDS[v].min, priceMax: BOUNDS[v].max })}>${l}</button>`)}</div></div>`;
+  return html`<${PriceRangeInner} f=${f} set=${set} />`;
+}
+function PriceRangeInner({ f, set }) {
   const b = BOUNDS[f.deal];
   const hist = useMemo(() => { const n = 24, bins = Array(n).fill(0); PROPS.filter(p => p.deal === f.deal).forEach(p => bins[Math.max(0, Math.min(n - 1, Math.floor((usd(p) - b.min) / (b.max - b.min) * n)))]++); const m = Math.max(1, ...bins); return bins.map(v => v / m); }, [f.deal, PROPS.length]);
   const lo = (f.priceMin - b.min) / (b.max - b.min) * 100, hi = (f.priceMax - b.min) / (b.max - b.min) * 100;
@@ -675,7 +685,7 @@ function FilterPanel({ draft, setDraft, onApply, onReset, count, onClose, onPick
   return html`<div class="filters">
     <div class="filters-h"><h2>Filters</h2>${onClose && html`<button type="button" class="icon-btn" aria-label="Close filters" onClick=${onClose}><${Icon} n="x" /></button>`}</div>
     <div class="filters-body">
-      <div class="fgroup"><h3>Looking to</h3><${Seg} label="Buy or rent" value=${draft.deal} onChange=${d => setDraft({ ...defaultFilters(d), q: draft.q, sort: draft.sort, origin: draft.origin, custom: draft.custom, region: draft.region, district: draft.district, city: draft.city, hood: draft.hood, types: draft.types })} options=${[['buy', 'Buy'], ['rent', 'Rent']]} /></div>
+      <div class="fgroup"><h3>Purpose</h3><div class="radio-list" role="radiogroup" aria-label="Purpose">${DEALS.map(([v, l]) => html`<label key=${v} class=${'radio-opt' + (draft.deal === v ? ' on' : '')}><input type="radio" name="f-deal" value=${v} checked=${draft.deal === v} onChange=${() => setDraft(switchDeal(draft, v))} /><span>${l}</span><small>${applyFilters(switchDeal(draft, v)).length}</small></label>`)}</div></div>
       <div class="fgroup"><h3>Price</h3><${PriceRange} f=${draft} set=${set} /></div>
       <div class="fgroup"><h3>Location</h3><${LocationSelects} v=${draft} set=${set} /></div>
       <div class="fgroup"><h3>Distance</h3>
@@ -742,11 +752,11 @@ function SearchView() {
         <${SearchBox} value=${draft.q} onChange=${v => setDraft({ ...draft, q: v })} onSubmit=${(v, patch) => setFilters({ ...filters, ...(patch || {}), q: patch ? '' : v })} />
         <div class="toolbar">
           <button type="button" class="btn ghost filters-btn" onClick=${() => setSheet(true)}><${Icon} n="sliders" s=${18} />Filters${activeCount(filters) > 0 && html`<span class="count">${activeCount(filters)}</span>`}</button>
-          <${Seg} small cls="deal-seg" label="Buy or rent" value=${filters.deal} onChange=${d => setFilters({ ...defaultFilters(d), q: filters.q, sort: filters.sort, origin: filters.origin, custom: filters.custom, region: filters.region, district: filters.district, city: filters.city, hood: filters.hood })} options=${[['buy', 'Buy'], ['rent', 'Rent']]} />
+          <${DealSelect} id="deal" cls="sort" value=${filters.deal} onChange=${d => setFilters(switchDeal(filters, d))} />
           <label class="sort"><span class="sr">Sort</span><select id="sort" value=${filters.sort} onChange=${e => setFilters({ ...filters, sort: e.target.value })}><option value="recent">Recently added</option><option value="confirmed">Recently confirmed</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="size-asc">Size: small to large</option><option value="size-desc">Size: large to small</option><option value="near">Nearest to ${origin.label}</option></select></label>
           <${Seg} small cls="view-seg" label="View" value=${view} onChange=${v => { setView(v); setPick(false); }} options=${[['list', html`<${Icon} n="list" s=${16} /><span class="hide-sm"> List</span>`], ['map', html`<${Icon} n="map" s=${16} /><span class="hide-sm"> Map</span>`]]} />
         </div>
-        <div class="result-line"><span aria-live="polite"><b>${results.length}</b> ${results.length === 1 ? 'home' : 'homes'} ${filters.deal === 'rent' ? 'for rent' : 'for sale'}${filters.sort === 'near' ? ' · nearest to ' + origin.label : ''}</span>
+        <div class="result-line"><span aria-live="polite"><b>${results.length}</b> ${results.length === 1 ? 'home' : 'homes'} ${dealWord(filters.deal, 'in')}${filters.sort === 'near' ? ' · nearest to ' + origin.label : ''}</span>
           <button type="button" class="link sm" onClick=${() => setSaveOpen(true)}><${Icon} n="bell" s=${16} />Save search</button>
           ${view === 'map' && html`<button type="button" class=${cx('link sm', pick && 'on')} onClick=${() => setPick(!pick)}><${Icon} n="locate" s=${16} />${pick ? 'Cancel' : 'Set search point'}</button>`}</div>
         ${chips.length > 0 && html`<div class="active-chips">${chips.map(([t, patch]) => html`<button type="button" key=${t} class="chip on sm" onClick=${() => setFilters({ ...filters, ...patch })} aria-label=${'Remove filter ' + t}>${t}<${Icon} n="x" s=${14} /></button>`)}<button type="button" class="link sm" onClick=${reset}>Clear all</button></div>`}

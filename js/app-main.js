@@ -22,7 +22,7 @@ const SEED_NOTIFS = () => { const now = Date.now(); return [
   { id: 'n2', kind: 'price', title: 'Price reduced: Sursock Garden Residence', body: 'Now $640,000 (−6%). Market update · simulated.', t: now - 36e5 * 6, link: 'listing-p02', read: false },
   { id: 'n1', kind: 'listing', title: 'New in Gemmayzeh: Heritage Duplex', body: '3 beds · 180 m² · $485,000 · 3D walkthrough. Market update · simulated.', t: now - 36e5 * 30, link: 'listing-p30', read: true },
 ]; };
-const DEFAULT_PREFS = { deal: 'buy', origin: 'downtown', commLang: 'English', sharePhone: true, showName: true, keepHistory: true, notif: { drops: true, searches: true, visits: true, messages: true, collab: true, digest: false } };
+const DEFAULT_PREFS = { deal: 'any', origin: 'downtown', commLang: 'English', sharePhone: true, showName: true, keepHistory: true, notif: { drops: true, searches: true, visits: true, messages: true, collab: true, digest: false } };
 const LANG_MSG = {
   French: (a, p) => `Bonjour ${a}, je suis intéressé(e) par « ${p.title} » (ATR-${p.id.replace(/\D/g, '').padStart(4, '0')}). Est-il toujours disponible ? Pourriez-vous m’envoyer plus de détails ?`,
   Arabic: (a, p) => `مرحباً ${a}، أنا مهتم/ة بالعقار «${p.title}» (ATR-${p.id.replace(/\D/g, '').padStart(4, '0')}). هل ما زال متوفراً؟ وهل يمكنك إرسال المزيد من التفاصيل؟`,

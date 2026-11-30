@@ -545,7 +545,7 @@
 
     // hotspot rings
     const ringMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9, depthWrite: false });
-    const ringIn = new THREE.MeshBasicMaterial({ color: '#f2475e', transparent: true, opacity: .28, depthWrite: false });
+    const ringIn = new THREE.MeshBasicMaterial({ color: '#0b7a5a', transparent: true, opacity: .28, depthWrite: false });
     let spots = [];
     function doorTarget(d, fromId) {
       const other = d.a === fromId ? d.b : d.a, o = world.byId[other];
